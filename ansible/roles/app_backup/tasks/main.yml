@@ -1,11 +1,11 @@
 ---
-# The data disk is a separate block device; without it the archives would land
-# on the root disk, which the guest backup copies every day.
-- name: Assert /mnt/vm-data is a mountpoint off the root device
+# The backup disk is a separate block device on the aux-disk; without it the
+# archives would land on the root disk, or beside the live data they protect.
+- name: Assert /mnt/vm-backup is a mountpoint off the root device
   ansible.builtin.assert:
     that:
-      - ansible_facts.mounts | selectattr('mount', 'equalto', '/mnt/vm-data') | list | length == 1
-    fail_msg: /mnt/vm-data is not mounted; the application backups have no target.
+      - ansible_facts.mounts | selectattr('mount', 'equalto', '/mnt/vm-backup') | list | length == 1
+    fail_msg: /mnt/vm-backup is not mounted; the application backups have no target.
 
 - name: Create the Audiobookshelf backup directory
   ansible.builtin.file:

@@ -5,9 +5,9 @@
 #
 # Deployed by the app_backup role; edit this file, never the node copy.
 #
-# Both archives land under /mnt/vm-data, the data disk on the aux-disk, which the
-# guest backup skips (backup=0). backup_mirror copies the newest of each to the
-# array once a month. Jellyfin's archive holds the database and the subtitles;
+# Both archives land under /mnt/vm-backup, the backup disk on the aux-disk, which
+# the guest backup skips (backup=0). backup_mirror copies the newest of each to
+# the array once a week. Jellyfin's archive holds the database and the subtitles;
 # metadata images and trickplay are rebuilt from the media and stay out.
 
 set -euo pipefail

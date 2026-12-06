@@ -67,12 +67,14 @@ listener_metrics_allowed:
 netplan_no_ra_interfaces:
   - enp6s18
 
-# Docker's data root and containerd's image store live on the auxiliary disk, and
-# so do the model files. Without this mount the daemon must not start at all.
+# Docker's data root, containerd's image store and the model files live on
+# /mnt/vm-data. Without it the daemon must not start at all. /mnt/vm-backup is
+# Audiobookshelf's archive target; unmounted, archives would fill the root disk.
 # /mnt/scratch holds Jellyfin's cache; unmounted, Jellyfin would fill the root disk
 # (docs/decisions/scratch-pool-on-former-boot-ssd.md).
 docker_mount_ordering_required_paths:
   - /mnt/vm-data
+  - /mnt/vm-backup
   - /mnt/scratch
 
 # Units that can never succeed on this node. Masked by the systemd_hygiene role so
@@ -116,5 +118,5 @@ systemd_hygiene_masked_units:
 # mount froze this node once (KE-20).
 backup_mirror_target: /mnt/backup-archive-apps
 backup_mirror_sources:
-  - "jellyfin|/mnt/vm-data/jellyfin/config/data/backups|*.zip|"
-  - "audiobookshelf|/mnt/vm-data/backups/audiobookshelf|*.audiobookshelf|"
+  - "jellyfin|/mnt/vm-backup/app/jellyfin|*.zip|"
+  - "audiobookshelf|/mnt/vm-backup/app/audiobookshelf|*.audiobookshelf|"

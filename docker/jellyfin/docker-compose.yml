@@ -20,6 +20,9 @@ services:
       - ${JF_CONFIG}:/config
       - ${JF_CACHE}:/cache
       - ${JF_METADATA}:/metadata
+      # Jellyfin writes its backup archives here; the bind keeps them on the backup
+      # disk, a different device from the config they protect (roles/app_backup).
+      - ${JF_BACKUP_DIR}:/config/data/backups
       - ${JF_MEDIA_FILME}:/media/Filme:ro
       - ${JF_MEDIA_SERIEN}:/media/Serien:ro
     ports:
