@@ -98,7 +98,7 @@ the LAN.
 - vm100 down: no media streaming; libraries on vm102 are unaffected.
 - `jellyfin-data` is not in the guest backup. `app_backup` writes Jellyfin's own archive (database
   and subtitles) daily onto that disk, seven kept, and `backup_mirror` copies the newest to the
-  Backup-Archive monthly; metadata images and trickplay are rebuilt from the media
+  Backup-Archive weekly; metadata images and trickplay are rebuilt from the media
   ([KE-13](../platform/known-errors.md#ke-13), [backup flow](../architecture/backup-flow.md)).
 - Recovery: restart vm100, check the automounts, `docker compose ps` in the stack directory.
 

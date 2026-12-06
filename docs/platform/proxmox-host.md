@@ -135,7 +135,7 @@ defaults.
 | `lvm-thin-metrics.timer` | `proxmox_host_units` | Export thin-pool data and metadata usage to the textfile collector |
 | `prometheus-node-exporter-smartmon.timer` | `smart_metrics` | Export SMART attributes per disk (`smartmon.sh`) |
 | `guest-backup.timer` | `guest_backup` | Daily `vzdump` of the nine guests, seven days kept |
-| `backup-mirror.timer` | `backup_mirror` | Monthly copy of the newest guest and host-config archives to the Backup-Archive |
+| `backup-mirror.timer` | `backup_mirror` | Weekly copy of the newest guest and host-config archives to the Backup-Archive |
 | `host-config-backup.timer` | `guest_backup` | Daily archive of the host configuration |
 
 ### lxc-fstrim.timer

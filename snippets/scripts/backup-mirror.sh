@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# Monthly copy of the newest short-term backups onto the SnapRAID array.
+# Weekly copy of the newest short-term backups onto the SnapRAID array.
 #
 # Deployed by the backup_mirror role; edit this file, never the node copy.
 #
 # The short-term tier (daily archives, seven days) sits on the aux-disk, a single
-# disk with a known fault (KE-13). Once a month this script copies the newest
-# archive of every source group into <target>/<YYYY-MM>/, checks each copy
-# against the source by sha256, and keeps the newest KEEP months: one restore
-# point per month on the array.
+# disk with a known fault (KE-13). Once a week this script copies the newest
+# archive of every source group into <target>/<YYYY-Www>/ (ISO week), checks each
+# copy against the source by sha256, and keeps the newest KEEP weeks: one restore
+# point per week on the array. Month directories (<YYYY-MM>) left on the target
+# are removed once KEEP complete weeks exist.
 #
 # Sources and target come from /etc/backup-mirror.conf, written by the role.
 
@@ -44,7 +45,7 @@ write_metrics() {
     echo "backup_mirror_last_files ${FILES}"
   } > "$tmp"
   # The success timestamp survives a failed run, so staleness is measured from
-  # the last month that actually reached the array.
+  # the last week that actually reached the array.
   if [ "$OK" -eq 1 ]; then
     echo "backup_mirror_last_success_timestamp_seconds $(date +%s)" >> "$tmp"
   elif [ -f "$PROM_FILE" ]; then
@@ -62,10 +63,10 @@ if ! mountpoint -q "$TARGET"; then
   exit 1
 fi
 
-MONTH="$(date +%Y-%m)"
-DEST="${TARGET}/${MONTH}"
+WEEK="$(date +%G-W%V)"
+DEST="${TARGET}/${WEEK}"
 if [ -f "${DEST}/.complete" ] && [ "${1:-}" != "--force" ]; then
-  echo "${MONTH} is already mirrored; --force copies it again"
+  echo "${WEEK} is already mirrored; --force copies it again"
   OK=1
   exit 0
 fi
@@ -106,11 +107,11 @@ for p in "${PICKED[@]}"; do
 done
 avail=$(( $(df --output=avail -B1 "$TARGET" | tail -1) ))
 if [ "$avail" -lt $(( need + need / 10 )) ]; then
-  echo "ERROR: ${TARGET} has ${avail} bytes free, the month needs ${need}" >&2
+  echo "ERROR: ${TARGET} has ${avail} bytes free, the week needs ${need}" >&2
   exit 1
 fi
 
-INCOMING="${TARGET}/.incoming-${MONTH}"
+INCOMING="${TARGET}/.incoming-${WEEK}"
 rm -rf "$INCOMING"
 mkdir -p "$INCOMING"
 for p in "${PICKED[@]}"; do
@@ -137,14 +138,25 @@ rm -rf "$DEST"
 mv "$INCOMING" "$DEST"
 date -Iseconds > "${DEST}/.complete"
 
-# Only complete month directories count and only they are removed.
-mapfile -t months < <(find "$TARGET" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]{4}-[0-9]{2}' \
-  -exec test -f '{}/.complete' ';' -print | sort)
-while [ "${#months[@]}" -gt "$KEEP" ]; do
-  echo "pruning ${months[0]}"
-  rm -rf -- "${months[0]}"
-  months=("${months[@]:1}")
+# Only complete week directories count and only they are removed.
+complete_dirs() {
+  find "$TARGET" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended -regex "$1" \
+    -exec test -f '{}/.complete' ';' -print | sort
+}
+mapfile -t weeks < <(complete_dirs '.*/[0-9]{4}-W[0-9]{2}')
+while [ "${#weeks[@]}" -gt "$KEEP" ]; do
+  echo "pruning ${weeks[0]}"
+  rm -rf -- "${weeks[0]}"
+  weeks=("${weeks[@]:1}")
 done
+
+# Month directories (<YYYY-MM>) stay until the weeks cover the same depth.
+if [ "${#weeks[@]}" -ge "$KEEP" ]; then
+  while IFS= read -r month; do
+    echo "pruning ${month} (monthly layout)"
+    rm -rf -- "$month"
+  done < <(complete_dirs '.*/[0-9]{4}-[0-9]{2}')
+fi
 
 OK=1
 echo "mirrored ${FILES} files, ${BYTES} bytes, into ${DEST} in $(( $(date +%s) - START_TS )) s"

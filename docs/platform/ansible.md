@@ -176,7 +176,7 @@ A node presenting any other key is refused before it receives a task.
 | `app_backup` | vm100 | Daily Jellyfin archive through its backup API (database and subtitles, seven kept) onto `/mnt/vm-data`, and a freshness metric for the archive Audiobookshelf writes there itself. |
 | `apt_metrics` | all nodes | Exports pending package upgrades through Debian's `apt.sh` collector, redirected by drop-in to the fleet's textfile directory, with `TMPDIR` pointed there too. |
 | `auditd` | Proxmox host | Exercise ([decision](../decisions/exercise-scope-before-terraform.md)): syscall auditing with a starter rule set, read back with `auditctl -l`, `SYSLOG` actions and a capped log; no alert reads it. |
-| `backup_mirror` | Proxmox host, vm100 | Monthly copy of the newest archive per source to the node's Backup-Archive share, sha256-checked, three months kept ([runbook](../../runbooks/platform/backup-archive.md)). |
+| `backup_mirror` | Proxmox host, vm100 | Weekly copy of the newest archive per source to the node's Backup-Archive share, sha256-checked, five weeks kept ([runbook](../../runbooks/platform/backup-archive.md)). |
 | `breakglass` | vm100, vm102 | Enforces the admin break-glass keys exclusively on each VM's native user and removes retired passwordless sudo rules. |
 | `calibre_importer` | lxc220 | Installs Calibre and a timer that imports ebooks dropped into `/books-rw/_import`. |
 | `chrony` | vm100, vm102 | Installs and enables `chrony` with the Debian default configuration. |

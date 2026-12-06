@@ -372,16 +372,16 @@ groups:
           summary: "No application backup metrics are being reported"
           description: "app_backup_last_archive_timestamp_seconds is absent: app-backup was never deployed on vm100, or its textfile collector stopped writing."
 
-      # Monthly job on the first, with Persistent=true. 38 days leaves a week for a first of
-      # the month that falls on days the host stays off.
+      # Weekly job on Monday, with Persistent=true. Ten days leave three for a Monday that
+      # falls on days the host stays off.
       - alert: BackupMirrorStale
-        expr: (time() - backup_mirror_last_success_timestamp_seconds) > 3283200
+        expr: (time() - backup_mirror_last_success_timestamp_seconds) > 864000
         for: 30m
         labels:
           severity: warning
         annotations:
           summary: "Backup mirror on {{ $labels.instance }} is stale"
-          description: "No verified monthly copy reached the Backup-Archive on the array in 38 days. The aux-disk then holds the only copies (KE-13). Check `journalctl -u backup-mirror.service`."
+          description: "No verified weekly copy reached the Backup-Archive on the array in 10 days. The aux-disk then holds the only copies (KE-13). Check `journalctl -u backup-mirror.service`."
 
       - alert: BackupMirrorFailed
         expr: backup_mirror_last_run_success == 0
@@ -390,7 +390,7 @@ groups:
           severity: warning
         annotations:
           summary: "Backup mirror on {{ $labels.instance }} failed"
-          description: "The last monthly mirror run did not copy and verify every source. The previous month on the array is still in place."
+          description: "The last weekly mirror run did not copy and verify every source. The previous week on the array is still in place."
 
       - alert: BackupMirrorMetricsMissing
         expr: absent(backup_mirror_last_success_timestamp_seconds)
