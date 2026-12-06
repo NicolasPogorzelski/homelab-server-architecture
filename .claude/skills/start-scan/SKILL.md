@@ -1,6 +1,6 @@
 ---
 name: start-scan
-description: Full scan of this repository and the live fleet from four seats (IT security, OT security, DevSecOps, DevOps), followed by a to-do list of findings, recommendations and "also advisable". Started only by hand, with /start-scan.
+description: Full scan of this repository and the live fleet from four seats (IT security, OT security, DevSecOps, DevOps) plus checks across them, followed by a ranked to-do list. Started only by hand, with /start-scan.
 disable-model-invocation: true
 ---
 
@@ -12,42 +12,49 @@ so the assignment does not have to be restated each time.
 ## Assignment
 
 Pick up where the last work stopped. Scan the whole repository and the live fleet from four
-seats - **IT security, OT security, DevSecOps, DevOps** - completely, not by sample. Then write
-a to-do list in this order:
+seats - **IT security, OT security, DevSecOps, DevOps** - completely, not by sample, with the
+checks in [`checks-security.md`](checks-security.md) and [`checks-operations.md`](checks-operations.md).
+Then write a to-do list in this order:
 
-1. **Known open items** (handover, remediation plan, known errors, open points from memory).
-2. **Findings of the four seats**, grouped as:
-   - **Adjustments** - best practices not met
-   - **Errors** - in configuration and in the documentation
-   - **Missing information** - gaps in the repository and in the live configuration
-3. **Also advisable** - suggestions that widen the view: established technologies, practice in
-   a company setting, developing trends. IT security has the highest priority here. Examples
-   from the first run: OIDC, Tailnet Lock, SLSA/Sigstore, passkeys, policy as code.
+1. **Top three** - the three findings with the highest risk, whatever their section.
+2. **Known open items** (handover, remediation plan, known errors, open points from memory),
+   each marked new, persisting or resolved against the previous scan's list.
+3. **Findings across the seats** - failure domains, decision premises, recovery targets: facts
+   that no single document holds and that only a combination of measurements shows.
+4. **Findings of the four seats**, grouped as adjustments (best practices not met), errors
+   (configuration and documentation) and missing information.
+5. **Also advisable** - established technologies, company practice, developing trends that
+   widen the view. IT security has the highest priority here.
+
+Each finding carries: seat, risk (high, medium, low: impact times likelihood), the evidence
+(command and output, or file and line), the next step, and the effort (hours, a day, more).
 
 ## Procedure
 
-1. Read the newest `.claude/handover-*.md`, `git status` / `git log`, `./scripts/validate-repo.sh`.
-2. Live, read-only (every write is a person's step):
-   - Everything through lxc250: `ssh agent-devops`, `export PATH=$HOME/.local/bin:$PATH`, `cd
-     ~/git/homelab-server-architecture/ansible`.
-   - Host: one read script via `ansible proxmox -m script` - shutdown/wake schedule, failed
-     units, timers, listeners, SMART (by-id), KE-14 kernel messages, thin pool, Postfix queue,
-     `sshd -T`, root `authorized_keys`, pending apt, Tailscale version and Tailnet Lock.
-   - Guests: one read script via `ansible guests -b -m script` - OS, failed units, listeners,
-     `sshd -T`, pending apt and security updates, Docker images and ports, `authorized_keys`,
-     NOPASSWD sudo, Tailscale version.
+1. Read the newest `.claude/handover-*.md` (local, untracked), `git status` / `git log`,
+   `./scripts/validate-repo.sh`.
+2. Live, read-only (every write is a person's step), through lxc250 only: `ssh agent-devops`,
+   `export PATH=$HOME/.local/bin:$PATH`, `cd ~/git/homelab-server-architecture/ansible`.
+   - Host: one read script via `ansible proxmox -m script`, covering the host rows of both
+     catalogues.
+   - Guests: one read script via `ansible guests -b -m script`, covering the guest rows.
    - Prometheus on lxc200 (`ansible lxc200 -m script -a "executable=/usr/bin/python3 ..."`):
-     alerts, targets, SMART history, backup, restore, drift and offsite metrics.
-   - Drift report `/var/lib/fleet-drift/report.txt` on lxc250.
-3. Repository: remediation plan, known-error status, `security-controls.md`, and the
-   present-tense claims of the node, service and platform documents against the measurement
-   (agent `state-claims`); writing against `docs/CONVENTIONS.md` (agent `prose-tics`); compose
-   stacks, workflows, role defaults. CLAUDE.md holds no facts and is not checked against the
-   measurement.
-4. Back every statement with a measurement. Report "measured and clean" apart from "could not be
+     alerts, targets, SMART and capacity history, backup, restore, drift and offsite metrics.
+   - Drift report `/var/lib/fleet-drift/report.txt` on lxc250; GitHub state with `gh`, read-only.
+3. Repository: remediation plan, known-error status, `security-controls.md`, the present-tense
+   claims of the node, service and platform documents against the measurement (agent
+   `state-claims`), writing against `docs/CONVENTIONS.md` (agent `prose-tics`), compose stacks,
+   workflows, role defaults. CLAUDE.md holds no facts and is not checked against the measurement.
+4. Per remediation item, ask whether a smaller step lowers the risk before the planned next step
+   is done. The plan's framing of an item is checked like any other claim.
+5. A finding that persists across three scans moves into the top three, with the question why it
+   stays open.
+6. Back every statement with a measurement. Report "measured and clean" apart from "could not be
    measured". Say plainly what was not read.
+7. End with the finding list in the form above, so the next scan can compare against it.
 
 ## Form
 
-German in the chat; repository content stays English. Never print Tailscale IPs or the tailnet
-ID. No change to the fleet without explicit approval; dry runs are run by the assistant itself.
+German in the chat; repository content stays English. Never print Tailscale IPs, the tailnet ID,
+secrets or key material; name the file and the shape of a value instead. No change to the fleet
+without explicit approval; dry runs are run by the assistant itself.
