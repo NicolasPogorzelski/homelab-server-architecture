@@ -13,7 +13,7 @@ The ISO/IEC 27001 reading of the same gaps is in [`security-controls.md`](securi
 | 4 | [External heartbeat](#external-heartbeat) | A total outage of the host or of lxc200 takes the alerting chain down with it, so no alert is sent | Choose a third-party heartbeat receiver and deploy its route in the live `alertmanager.yml` |
 | 5 | [Power path and UPS](#power-path-and-ups) | The leading KE-14 hypothesis is the 12 V rail; the UPS has never been tested under load | Transport faults continue on phy 0 and 1 ([KE-36](known-errors.md#ke-36)): replace that breakout cable with step 2 of [`ke14-power-path-check.md`](../../runbooks/platform/ke14-power-path-check.md), run the rest of the check if they persist; record the UPS and measure its runtime |
 | 6 | [Storage network](#storage-network) | SMB from vm100 and the hypervisor's service shares to vm102 crosses the LAN, filtered by source address only, and the guest and database backups depend on `tailscaled` on the host | Build `vmbr1` and move the mounts one at a time per [the decision](../decisions/storage-network.md) |
-| 8 | [Retention periods](../decisions/retention-periods.md) | System journals are bounded by size only, and the external user's data has no deletion rule (A.8.10) | Accept or amend the decision record, then set `MaxRetentionSec` in `journald` and write the runbook for ending the external user's access |
+| 8 | [Retention periods](../decisions/retention-periods.md) | System journals are bounded by size only, and the household accounts' data has no deletion rule (A.8.10) | Accept or amend the decision record, then set `MaxRetentionSec` in `journald` and write the runbook for ending a household account's access |
 | 9 | [Identity track](#identity-track) | Every service keeps its own accounts; Terraform waits on this track | Choose a start date, then build the identity node per [the decision](../decisions/identity-before-terraform.md) |
 | 10 | Nextcloud 35 on lxc210 | Nextcloud 34 is supported until 2027-06; the mimetype migrations from earlier upgrades are still pending | Run `occ maintenance:repair --include-expensive`, then update to Nextcloud 35 in its own window |
 | 11 | Trailers and the Letterboxd diary after Jellyfin 12 | Cinema Mode and LetterboxdSync have no build for 12, so trailers before films and the diary sync are gone | Install Jellyscribe for the diary; read the code of Trailer Preroll 2.x, which downloads from YouTube and has a single maintainer, before it runs on the GPU node |
@@ -113,9 +113,9 @@ changes which nodes may join, follows in a window of its own
 - the disablement secrets go into the escrow before any node is signed, because losing all of them
   leaves the tailnet unrecoverable unless one is held by Tailscale support;
 - device approval and Tailnet Lock exclude each other, so the console setting is checked first;
-- the external user's devices stay in their own tailnet but need a signature from a signing node
+- the household accounts' devices stay in their own tailnets but need a signature from a signing node
   here before they can reach a shared node
-  ([Rule 13](tailscale-acl.md#rule-13---external-user-through-machine-sharing));
+  ([Rule 13](tailscale-acl.md#rule-13---household-accounts-through-machine-sharing));
 - the runbook covers signing a new device and the recovery path, `tailscale lock local-disable` on
   each node.
 

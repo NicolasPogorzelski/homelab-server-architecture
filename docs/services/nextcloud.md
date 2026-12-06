@@ -46,7 +46,7 @@ Collabora Online runs as the `collabora/code` container from
 - No LAN access: `lan_guard` drops new inbound LAN connections, including to Apache's wildcard bind
   ([media over the tailnet](../decisions/media-over-the-tailnet.md)).
 - No public reverse proxy, no port forwarding.
-- Grants: admin workstations, admin phone, client devices, one external user through machine
+- Grants: admin workstations, admin phone, household devices, household accounts through machine
   sharing, the monitoring probe ([tailscale-acl.md](../platform/tailscale-acl.md)).
 - Apache binds `*:80` and `*:443` instead of the Tailscale address; tracked in the
   [remediation plan](../platform/remediation-plan.md#open-items).

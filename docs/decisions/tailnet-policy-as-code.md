@@ -18,8 +18,8 @@ GitHub Actions run, no stored secret), or an API key that expires after 90 days 
 console can be set to refuse edits; owners and admins can still override that refusal.
 
 The raw policy file holds what the mirror leaves out: the real address behind each host alias and
-the e-mail address of the external user's account in
-[Rule 13](../platform/tailscale-acl.md#rule-13---external-user-through-machine-sharing). The
+the e-mail addresses of the household accounts in
+[Rule 13](../platform/tailscale-acl.md#rule-13---household-accounts-through-machine-sharing). The
 workflow adds the tailnet ID as an input. Tailscale's documentation advises a private repository
 because policy files carry e-mail addresses.
 
@@ -27,7 +27,7 @@ because policy files carry e-mail addresses.
 - **Keep the console as the source.** Nothing to protect, but console and mirror can differ
   unnoticed, and nobody reviews a policy change.
 - **The raw file in this public repository, applied by the action.** One file instead of two, but
-  it publishes the tailnet ID, an external user's e-mail address and every node address, which the
+  it publishes the tailnet ID, the household accounts' e-mail addresses and every node address, which the
   [sanitization rule](../CONVENTIONS.md#sanitization) forbids.
 - **A private repository holding the policy, applied by the action, with the sanitized mirror kept
   here.** Chosen.

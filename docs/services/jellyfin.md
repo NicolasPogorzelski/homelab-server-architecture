@@ -34,8 +34,8 @@ Libraries are mounted read-only from vm102 through systemd automounts over SMB:
 
 | Source | Port 8096 |
 |---|---|
-| `tag:admin`, `tag:admin-mobile`, `tag:client`, `tag:untrusted`, `tag:media-player` | allowed |
-| one external user through machine sharing | allowed |
+| `tag:admin`, `tag:admin-mobile`, `tag:household`, `tag:untrusted`, `tag:media-player` | allowed |
+| two household accounts through machine sharing | allowed |
 | `tag:monitoring` | allowed (blackbox probe) |
 | the streaming box's LAN address (`lan_guard`, not the ACL) | allowed |
 | `tag:reader`, `tag:tier0`, every other tag | denied |
