@@ -33,6 +33,8 @@ Rollback. Where a step has no rollback, the runbook names its abort criteria ins
 | [snapraid-sync](storage/snapraid-sync.md) | Parity is needed before the next timer run, or `SnapRAIDSyncStale` fires | never |
 | [snapraid-scrub](storage/snapraid-scrub.md) | A `SnapRAIDScrub*` alert fires or a scrub reported errors | never |
 | [aux-disk-failure-rescue](storage/aux-disk-failure-rescue.md) | The host aux-disk logs medium errors or no longer mounts | 2026-06-25, applied (incident) |
+| [lxc-data-to-thin-volume](storage/lxc-data-to-thin-volume.md) | An LXC's data moves from an aux-disk bind mount to its own volume on the NVMe | never |
+| [vm100-data-disk-to-nvme](storage/vm100-data-disk-to-nvme.md) | vm100's live data moves off the aux-disk, which stays as its backup disk | never |
 
 ## Backup and databases
 

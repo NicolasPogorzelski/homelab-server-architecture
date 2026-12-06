@@ -9,10 +9,11 @@ The ISO/IEC 27001 reading of the same gaps is in [`security-controls.md`](securi
 |---|---|---|---|
 | 1 | [Off-site backup](#off-site-backup) | Every copy of the C1 data is on one site; fire, theft or ransomware reaching the SMB mounts destroys originals and backups together | Provision the VPS with [`offsite-vps-provision.md`](../../runbooks/platform/offsite-vps-provision.md), then deploy the `offsite_backup` role |
 | 2 | [Escrow restore drill](#escrow-restore-drill) | The escrow of the vault password, the real inventory and the Ansible SSH key has never been restored from; a gap would be found on the day lxc250 is lost | Run [`escrow-restore-drill.md`](../../runbooks/platform/escrow-restore-drill.md) once and record the result |
-| 3 | [aux-disk replacement and disposal](#aux-disk-replacement-and-disposal) ([KE-13](known-errors.md#ke-13)) | The guest backups and the Docker data roots sit on a disk with a growing count of unreadable sectors | Order the replacement and decide the disposal method before it arrives |
-| 4 | [External heartbeat](#external-heartbeat) | A total outage of the host or of lxc200 takes the alerting chain down with it, so no alert is sent | Choose a third-party heartbeat receiver and deploy its route in the live `alertmanager.yml` |
-| 5 | [Power path and UPS](#power-path-and-ups) | The leading KE-14 hypothesis is the 12 V rail; the UPS has never been tested under load | Transport faults continue on phy 0 and 1 ([KE-36](known-errors.md#ke-36)): replace that breakout cable with step 2 of [`ke14-power-path-check.md`](../../runbooks/platform/ke14-power-path-check.md), run the rest of the check if they persist; record the UPS and measure its runtime |
-| 6 | [Storage network](#storage-network) | SMB from vm100 and the hypervisor's service shares to vm102 crosses the LAN, filtered by source address only, and the guest and database backups depend on `tailscaled` on the host | Build `vmbr1` and move the mounts one at a time per [the decision](../decisions/storage-network.md) |
+| 3 | [Live data off the aux-disk](#live-data-off-the-aux-disk) | Live data of five LXCs and vm100 shares the failing aux-disk with its own short-term backups; one disk loss takes both | Move the LXCs one at a time with [`lxc-data-to-thin-volume.md`](../../runbooks/storage/lxc-data-to-thin-volume.md), lxc220 first, then vm100 per the [decision](../decisions/live-data-off-the-aux-disk.md) |
+| 4 | [aux-disk replacement and disposal](#aux-disk-replacement-and-disposal) ([KE-13](known-errors.md#ke-13)) | The guest backups and the Docker data roots sit on a disk with a growing count of unreadable sectors | Order the replacement and decide the disposal method before it arrives |
+| 5 | [External heartbeat](#external-heartbeat) | A total outage of the host or of lxc200 takes the alerting chain down with it, so no alert is sent | Choose a third-party heartbeat receiver and deploy its route in the live `alertmanager.yml` |
+| 6 | [Power path and UPS](#power-path-and-ups) | The leading KE-14 hypothesis is the 12 V rail; the UPS has never been tested under load | Transport faults continue on phy 0 and 1 ([KE-36](known-errors.md#ke-36)): replace that breakout cable with step 2 of [`ke14-power-path-check.md`](../../runbooks/platform/ke14-power-path-check.md), run the rest of the check if they persist; record the UPS and measure its runtime |
+| 7 | [Storage network](#storage-network) | SMB from vm100 and the hypervisor's service shares to vm102 crosses the LAN, filtered by source address only, and the guest and database backups depend on `tailscaled` on the host | Build `vmbr1` and move the mounts one at a time per [the decision](../decisions/storage-network.md) |
 | 8 | [Retention periods](../decisions/retention-periods.md) | System journals are bounded by size only, and the household accounts' data has no deletion rule (A.8.10) | Accept or amend the decision record, then set `MaxRetentionSec` in `journald` and write the runbook for ending a household account's access |
 | 9 | [Identity track](#identity-track) | Every service keeps its own accounts; Terraform waits on this track | Choose a start date, then build the identity node per [the decision](../decisions/identity-before-terraform.md) |
 | 10 | Nextcloud 35 on lxc210 | Nextcloud 34 is supported until 2027-06; the mimetype migrations from earlier upgrades are still pending | Run `occ maintenance:repair --include-expensive`, then update to Nextcloud 35 in its own window |
@@ -52,6 +53,21 @@ The escrow is a password manager operated by a third party, plus a paper copy
 off site. Two of the three artefacts are files (`hosts.yml` and the Ansible SSH key), so the drill
 confirms that the escrow holds both files as well as the vault password. After the first run, repeat it
 yearly and record each run in the runbook's execution log.
+
+### Live data off the aux-disk
+
+Decided in [`live-data-off-the-aux-disk.md`](../decisions/live-data-off-the-aux-disk.md).
+
+1. Move the five LXCs with [`lxc-data-to-thin-volume.md`](../../runbooks/storage/lxc-data-to-thin-volume.md).
+2. Merge the code changes the decision lists, then move vm100 with
+   [`vm100-data-disk-to-nvme.md`](../../runbooks/storage/vm100-data-disk-to-nvme.md).
+3. Update the node documents, the [failure domains](../architecture/failure-domains.md), the
+   [backup flow](../architecture/backup-flow.md), the aux-disk section of
+   [`proxmox-host.md`](proxmox-host.md#aux-disk-degraded) and the `Affects` line of
+   [KE-13](known-errors.md#ke-13) with the verified state.
+4. Add an alert on NVMe `Percentage Used`; the baseline is in the decision.
+5. Compare the `Archiv` directory on the aux-disk with the audiobook library on vm102, keep what
+   the library lacks in `Audiobooks-Reste`, then delete the directory.
 
 ### aux-disk replacement and disposal
 
