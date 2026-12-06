@@ -87,7 +87,7 @@ keeps service paths stable while disks are added or replaced ([storage-design.md
   platform (covered by its dump), runtime state on local storage.
 - **Machines:** daily `vzdump` of all nine guests and a daily host-config backup on the host
   (`guest_backup` role, [runbook](../../runbooks/platform/guest-backup-restore.md)); the newest of
-  each goes to the Backup-Archive monthly ([runbook](../../runbooks/platform/backup-archive.md)).
+  each goes to the Backup-Archive weekly ([runbook](../../runbooks/platform/backup-archive.md)).
 
 ### 2.4 Backup Scope & Residual Risk
 

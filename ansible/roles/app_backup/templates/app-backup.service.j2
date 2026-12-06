@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
 [Unit]
 Description=Daily application backups (Jellyfin API, Audiobookshelf check)
-RequiresMountsFor=/mnt/vm-data
+RequiresMountsFor=/mnt/vm-backup
 After=docker.service
 
 [Service]

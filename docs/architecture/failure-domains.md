@@ -71,7 +71,7 @@ regardless, because `Current_Pending_Sector` cannot trip the self-assessment;
   the disk's loss. The disk is excluded from the guest
   backup.
 - `/mnt/vzdump` and the application archives on `jellyfin-data`: the short-term backups share this
-  disk with the state they would rebuild; the monthly Backup-Archive on vm102 is the copy that
+  disk with the state they would rebuild; the weekly Backup-Archive on vm102 is the copy that
   survives it ([backup and recovery](backup-flow.md)).
 
 Replacement: [aux-disk replacement](../platform/remediation-plan.md#aux-disk-replacement-and-disposal).

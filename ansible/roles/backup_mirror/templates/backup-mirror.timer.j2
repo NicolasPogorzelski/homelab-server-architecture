@@ -1,6 +1,6 @@
 # {{ ansible_managed }}
 [Unit]
-Description=Monthly backup mirror at {{ backup_mirror_oncalendar }}
+Description=Weekly backup mirror at {{ backup_mirror_oncalendar }}
 
 [Timer]
 OnCalendar={{ backup_mirror_oncalendar }}

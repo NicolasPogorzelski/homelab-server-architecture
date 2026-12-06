@@ -115,7 +115,7 @@ Periods in force, as configured:
 |---|---|---|
 | PostgreSQL and MariaDB dumps | 7 days | `RETENTION_DAYS=7` in the backup scripts |
 | Guest backups (`vzdump`) | 7 archives | `guest_backup` |
-| Backup-Archive copies | 3 months | `backup_mirror` |
+| Backup-Archive copies | 5 weeks | `backup_mirror` |
 | Monitoring history | 30 days | `--storage.tsdb.retention.time` on Prometheus |
 | System journals | Size only: 512 MiB per node, which holds two to six months | `journald` |
 | Jellyfin activity log | 30 days | Jellyfin default |

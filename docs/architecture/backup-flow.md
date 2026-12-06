@@ -12,7 +12,7 @@ failing aux-disk ([KE-13](../platform/known-errors.md#ke-13)).
 ```mermaid
 flowchart LR
   accTitle: Backup flows and the gaps in them
-  accDescr: PostgreSQL and MariaDB dumps to SMB shares on vm102, each with a monthly restore test, daily guest, host configuration and application backups onto the aux-disk, a monthly copy of the newest of each into the Backup-Archive on vm102, and the missing off-site copy marked as a gap.
+  accDescr: PostgreSQL and MariaDB dumps to SMB shares on vm102, each with a monthly restore test, daily guest, host configuration and application backups onto the aux-disk, a weekly copy of the newest of each into the Backup-Archive on vm102, and the missing off-site copy marked as a gap.
 
   PG["lxc260 PostgreSQL<br/>pg_dumpall, nightly"]
   MDB["lxc210 Nextcloud MariaDB<br/>mariadb-dump, nightly"]
@@ -25,7 +25,7 @@ flowchart LR
   subgraph vm102["vm102 archive pool - protected by SnapRAID parity, and by nothing else"]
     PGSHARE["Postgres-backups share<br/>verified, 8 day retention"]
     DBSHARE["DB-Backups share<br/>verified, 8 day retention"]
-    ARCHIVE["Backup-Archive<br/>newest of each, monthly, 3 months"]
+    ARCHIVE["Backup-Archive<br/>newest of each, weekly, 5 weeks"]
     LIVE["live data<br/>Nextcloud files, Paperless documents"]
   end
 
@@ -44,8 +44,8 @@ flowchart LR
   HOSTCFG --> VZDUMP
   HOSTCFG --> BOOTCOPY
   APPS --> VMDATA
-  VZDUMP -->|"monthly, sha256"| ARCHIVE
-  VMDATA -->|"monthly, sha256"| ARCHIVE
+  VZDUMP -->|"weekly, sha256"| ARCHIVE
+  VMDATA -->|"weekly, sha256"| ARCHIVE
 
   PGSHARE -->|"newest dump"| RESTORE
   DBSHARE -->|"newest dump"| MRESTORE
@@ -85,10 +85,10 @@ is archived daily to the same disk and to `pve-root` on the boot NVMe, so either
 Verified 2026-08-21: a guest restored from its vzdump archive, by the
 [guest backup runbook](../../runbooks/platform/guest-backup-restore.md).
 
-The long-term tier is monthly. `backup_mirror` on the host and on vm100 copies the newest archive
+The long-term tier is weekly. `backup_mirror` on the host and on vm100 copies the newest archive
 of each guest and application into the Backup-Archive on vm102, checks every copy by sha256 and
-keeps three months. It is the copy that survives the aux-disk
-([KE-13](../platform/known-errors.md#ke-13)); its restore point is up to a month old
+keeps five weeks. It is the copy that survives the aux-disk
+([KE-13](../platform/known-errors.md#ke-13)); its restore point is up to a week old
 ([backup archive runbook](../../runbooks/platform/backup-archive.md)).
 
 Nothing is copied off site. Every arrow ends inside the building. The archive pool holds the
@@ -122,7 +122,7 @@ volatile paths are therefore excluded in `snapraid_maintenance` defaults.
 | `GuestBackupPartial` | at least one guest failed in the last run | - |
 | `HostConfigBackupStale` | the host configuration archive is too old | - |
 | `AppBackupStale` | a Jellyfin or Audiobookshelf archive on vm100 is too old | - |
-| `BackupMirrorStale`, `BackupMirrorFailed` | no verified monthly copy, or the last run failed | - |
+| `BackupMirrorStale`, `BackupMirrorFailed` | no verified weekly copy, or the last run failed | - |
 
 Thresholds are in [monitoring](../platform/monitoring.md). Prometheus runs on the host that powers
 down every night: during a multi-day outage there is no scrape, and at the next boot the timer's

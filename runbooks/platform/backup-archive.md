@@ -1,10 +1,10 @@
-# Runbook: Backup-Archive (monthly long-term tier)
+# Runbook: Backup-Archive (weekly long-term tier)
 
 - **Use when:** provisioning the Backup-Archive shares, running a mirror by hand, restoring from a
-  month on the array, or `BackupMirrorStale` / `BackupMirrorFailed` / `AppBackupStale` fires.
+  week on the array, or `BackupMirrorStale` / `BackupMirrorFailed` / `AppBackupStale` fires.
 - **Duration:** 45 minutes for provisioning both writers; a mirror run takes as long as copying one
   day of archives to vm102.
-- **Risk:** low. The mirror only reads the short-term tier and writes into its own month directory.
+- **Risk:** low. The mirror only reads the short-term tier and writes into its own week directory.
   A share that is not mounted would send the copy to a local disk; the role and the script both
   refuse an unmounted target.
 - **Last exercised:** 2026-10-27, pass (both writers provisioned; first mirror on the host and on
@@ -12,16 +12,16 @@
 
 Backups run in two tiers ([backup flow](../../docs/architecture/backup-flow.md)). The daily tier
 sits on the aux-disk ([KE-13](../../docs/platform/known-errors.md#ke-13)): `guest_backup` on the
-host, `app_backup` on vm100 for Jellyfin, and Audiobookshelf's own scheduled archive. The monthly
+host, `app_backup` on vm100 for Jellyfin, and Audiobookshelf's own scheduled archive. The weekly
 tier is this archive on the SnapRAID array.
 
 | Parameter | Value |
 |---|---|
 | Writers | the hypervisor (`backup_mirror` in `group_vars/proxmox.yml`), vm100 (`host_vars/vm100.yml`) |
 | Content | newest archive per source group: one vzdump per guest, the host configuration, Jellyfin, Audiobookshelf |
-| Layout | `/mnt/mergerfs/Backup-Archive/{guests,apps}/<YYYY-MM>/<source>/`, `SHA256SUMS`, `.complete` |
-| Verification | sha256 of source and copy compared per file before the month is renamed into place |
-| Retention | three complete months (`backup_mirror_keep`); incomplete runs never count |
+| Layout | `/mnt/mergerfs/Backup-Archive/{guests,apps}/<YYYY-Www>/<source>/` (ISO week), `SHA256SUMS`, `.complete` |
+| Verification | sha256 of source and copy compared per file before the week is renamed into place |
+| Retention | five complete weeks (`backup_mirror_keep`); incomplete runs never count; month directories (`<YYYY-MM>`) are pruned once five weeks exist |
 | Metrics | `backup_mirror_last_success_timestamp_seconds`, `backup_mirror_last_run_success` per node |
 
 ## Preconditions
@@ -89,9 +89,9 @@ tier is this archive on the SnapRAID array.
 
 - `ERROR: <target> is not mounted`: the share or its mount is missing; repeat step 2 or 3.
 - The daily tier produced nothing for a source and the run prints `has no file matching`; check
-  `guest-backup.service` or `app-backup.service` first. The month on the array is unchanged.
-- Checksum mismatch: the copy is discarded with its `.incoming-<month>` directory and the run fails;
-  the previous month stays the newest complete one.
+  `guest-backup.service` or `app-backup.service` first. The week on the array is unchanged.
+- Checksum mismatch: the copy is discarded with its `.incoming-<week>` directory and the run fails;
+  the previous week stays the newest complete one.
 - `AppBackupStale` for Jellyfin with `app-backup.service` failed on HTTP 401: the vault key no
   longer exists in Jellyfin.
 
@@ -103,9 +103,9 @@ revert the `guest_backup` defaults and script and rerun `guest-backup.yml`.
 
 ## Background
 
-A month directory is written as `.incoming-<YYYY-MM>` and renamed only after every checksum
-matched, and `.complete` marks it. Pruning counts only complete months, so a failed run can never
-push out the last good one. A restore copies the archive from `<YYYY-MM>/<source>/` back to the short-term
+A week directory is written as `.incoming-<YYYY-Www>` and renamed only after every checksum
+matched, and `.complete` marks it. Pruning counts only complete weeks, so a failed run can never
+push out the last good one. A restore copies the archive from `<YYYY-Www>/<source>/` back to the short-term
 location and follows [guest-backup-restore.md](guest-backup-restore.md) for a vzdump archive or
 [platform-restore.md](platform-restore.md) for the host configuration; a Jellyfin archive is
 restored with `--restore-archive <zip>` at Jellyfin's start, an Audiobookshelf archive through
