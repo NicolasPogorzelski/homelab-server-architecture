@@ -6,8 +6,8 @@ disable-model-invocation: true
 
 # Start scan
 
-A routine a person starts with `/start-scan`, usually at the beginning of a working session,
-so the assignment does not have to be restated each time.
+A routine a person starts with `/start-scan` at the start of a session, so the assignment
+needs no restating. The four seats are those of the `devsecops` role in the `dotfiles` repository.
 
 ## Assignment
 
@@ -27,7 +27,9 @@ Then write a to-do list in this order:
    widen the view. IT security has the highest priority here.
 
 Each finding carries: seat, risk (high, medium, low: impact times likelihood), the evidence
-(command and output, or file and line), the next step, and the effort (hours, a day, more).
+(command and output, or file and line), the principle behind it with a primary source (BSI,
+NIST, CIS, OWASP, IEC 62443, vendor documentation), and the next step as a task the person
+builds: goal, acceptance check, effort (hours, a day, more). No finished solution in the list.
 
 ## Procedure
 
@@ -35,9 +37,8 @@ Each finding carries: seat, risk (high, medium, low: impact times likelihood), t
    `./scripts/validate-repo.sh`.
 2. Live, read-only (every write is a person's step), through lxc250 only: `ssh agent-devops`,
    `export PATH=$HOME/.local/bin:$PATH`, `cd ~/git/homelab-server-architecture/ansible`.
-   - Host: one read script via `ansible proxmox -m script`, covering the host rows of both
-     catalogues.
-   - Guests: one read script via `ansible guests -b -m script`, covering the guest rows.
+   - Host and guests: one read script each (`ansible proxmox -m script`, `ansible guests -b -m
+     script`), covering the rows of both catalogues.
    - Prometheus on lxc200 (`ansible lxc200 -m script -a "executable=/usr/bin/python3 ..."`):
      alerts, targets, SMART and capacity history, backup, restore, drift and offsite metrics.
    - Drift report `/var/lib/fleet-drift/report.txt` on lxc250; GitHub state with `gh`, read-only.
@@ -47,11 +48,10 @@ Each finding carries: seat, risk (high, medium, low: impact times likelihood), t
    workflows, role defaults. CLAUDE.md holds no facts and is not checked against the measurement.
 4. Per remediation item, ask whether a smaller step lowers the risk before the planned next step
    is done. The plan's framing of an item is checked like any other claim.
-5. A finding that persists across three scans moves into the top three, with the question why it
-   stays open.
+5. A finding open across three scans moves into the top three, asking why it stays open.
 6. Back every statement with a measurement. Report "measured and clean" apart from "could not be
    measured". Say plainly what was not read.
-7. End with the finding list in the form above, so the next scan can compare against it.
+7. End with the finding list in the form above, for the next scan to compare against.
 
 ## Form
 
