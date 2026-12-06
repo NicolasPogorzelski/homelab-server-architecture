@@ -44,9 +44,9 @@ Decision and alternatives: [Calibre CIFS SQLite import](../decisions/calibre-cif
 - Calibre-Web binds loopback and is published through `tailscale serve` on 443:
   `https://calibreweb.<tailnet-id>.ts.net` ([decision](../decisions/loopback-tailscale-serve.md)).
 - No LAN or public path; `lan_guard` drops new inbound LAN connections on lxc220.
-- Grants: the admin workstations, the client notebook, the e-book reader and the monitoring probe
-  ([tailscale-acl.md](../platform/tailscale-acl.md)). The service reaches nothing on the tailnet
-  itself.
+- Grants: the admin workstations, the household notebook, one household account through machine
+  sharing, the e-book reader and the monitoring probe ([tailscale-acl.md](../platform/tailscale-acl.md)). The service reaches nothing on the
+  tailnet itself.
 
 ## Failure Impact
 

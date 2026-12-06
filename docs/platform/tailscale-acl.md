@@ -40,7 +40,7 @@ carry the tag of the role they are used in.
 | `tag:control` | Ansible control node | lxc250 |
 | `tag:admin` | Admin workstations | admin notebook, admin desktop |
 | `tag:admin-mobile` | Admin phone | one device |
-| `tag:client` | End-user devices | a phone and a notebook |
+| `tag:household` | Household devices | a phone and a notebook |
 | `tag:reader` | E-book reader | one device |
 | `tag:untrusted` | A TV outside the home network, administered by nobody here | one device |
 | `tag:media-player` | Streaming box at the TV: Jellyfin only | a streaming box |
@@ -74,7 +74,7 @@ Tags are assigned to nodes via the Tailscale admin console, and lxc250 advertise
     "tag:control":      ["autogroup:admin"],
     "tag:admin":        ["autogroup:admin"],
     "tag:admin-mobile": ["autogroup:admin"],
-    "tag:client":       ["autogroup:admin"],
+    "tag:household":    ["autogroup:admin"],
     "tag:reader":       ["autogroup:admin"],
     "tag:untrusted":    ["autogroup:admin"],
     "tag:isolated":     ["autogroup:admin"],
@@ -95,7 +95,7 @@ does not mean reaching its neighbours.
     "calibreweb":     "<tailscale-ip-lxc220>",
     "openwebui":      "<tailscale-ip-lxc230>",
     "bazzite":        "<tailscale-ip-admin-desktop>",
-    "client-notebook": "<tailscale-ip-client-notebook>"
+    "household-notebook": "<tailscale-ip-household-notebook>"
 }
 ```
 
@@ -232,8 +232,27 @@ the path into them.
 }
 ```
 
-Not granted: PostgreSQL from a workstation (nothing in the repository uses it), SPICE on 3128
-(consoles open in the browser through 8006), and any path between two admin devices.
+A workstation has no grant for PostgreSQL (nothing in the repository uses it), for SPICE on 3128
+(consoles open in the browser through 8006), or for any path between two admin devices except the
+one below.
+
+The admin notebook streams the admin desktop with Moonlight from Sunshine: its TCP ports for pairing
+and RTSP, its UDP ports for video, control and audio. The web interface on 47990 stays closed.
+
+```json
+{
+    "action": "accept",
+    "src":    ["tag:admin"],
+    "proto":  "tcp",
+    "dst":    ["bazzite:47984", "bazzite:47989", "bazzite:48010"]
+},
+{
+    "action": "accept",
+    "src":    ["tag:admin"],
+    "proto":  "udp",
+    "dst":    ["bazzite:47998-48000", "bazzite:48010"]
+}
+```
 
 ### Rule 8 - Admin phone
 
@@ -257,7 +276,7 @@ more. That user does not exist yet; the login is still root's ([remediation plan
 `openwebui:443` serves a mobile client for Open WebUI; the phone never talks to an inference
 backend directly.
 
-### Rules 9 and 10 - End-user devices
+### Rules 9 and 10 - Household devices
 
 Nextcloud, Paperless-ngx, Jellyfin and Audiobookshelf from both devices; Calibre-Web from the
 notebook only, requested for use ahead of time.
@@ -265,12 +284,12 @@ notebook only, requested for use ahead of time.
 ```json
 {
     "action": "accept",
-    "src":    ["tag:client"],
+    "src":    ["tag:household"],
     "dst":    ["nextcloud:443", "paperless:443", "gpu-vm:8096", "gpu-vm:13378"]
 },
 {
     "action": "accept",
-    "src":    ["client-notebook"],
+    "src":    ["household-notebook"],
     "dst":    ["calibreweb:443"]
 }
 ```
@@ -305,26 +324,35 @@ tagged individually by the admin (`tagOwners: autogroup:admin`).
 }
 ```
 
-### Rule 13 - External user, through machine sharing
+### Rule 13 - Household accounts, through machine sharing
 
-One external user reaches Jellyfin, Audiobookshelf and Nextcloud Talk. vm100 and lxc210 are shared
-into the user's own tailnet; the user's devices do not join this one. Tailscale's sharing
-documentation: "Sharing gives the recipient access to only the shared
-machine in your tailnet, and nothing else", and the shared machine stays subject to this policy. The
-user's devices no longer sit in this network, cannot be added to it, and a rule written too broadly
-here cannot reach them.
+Machine sharing gives two household accounts outside this tailnet access to services; their devices
+stay in their own tailnets. Tailscale's documentation: "Sharing gives the recipient access to only
+the shared machine in your tailnet, and nothing else", and that machine stays under this policy.
 
 ```json
 {
     "action": "accept",
-    "src":    ["<external-user-email>"],
+    "src":    ["<household-account-1-email>"],
     "dst":    ["gpu-vm:8096", "gpu-vm:13378", "nextcloud:443"]
+},
+{
+    "action": "accept",
+    "src":    ["<household-account-2-email>"],
+    "dst":    ["nextcloud:443", "calibreweb:443", "gpu-vm:8096", "gpu-vm:13378"]
 }
 ```
 
-The rule names the user's account and not `autogroup:shared`, so a later share with somebody else
-does not inherit these rights. A grant to an account covers all of its devices; per-device limits
-would require keeping those devices in this tailnet.
+A grant takes effect only on a node shared with the account: vm100 with both, lxc210 and lxc220
+with the second. The first account's Nextcloud grant stays in the policy and its test, and has no
+effect while lxc210 is not shared with it.
+
+Verified 2026-12-06: the packet filters on vm100, lxc210 and lxc220 admit the second account's
+devices on exactly the granted ports, by `tailscale debug netmap` on each node.
+
+Each rule names one account, so a later share with somebody else
+inherits nothing. A grant to an account covers all of its devices, including ones no longer in
+use; per-device limits would require keeping those devices in this tailnet.
 
 ### Rule 14 - Media player: the streaming box at the TV
 
@@ -368,14 +396,14 @@ the tailnet for a Mullvad exit node only, and as a quarantine tag.
 ### Mullvad Exit Nodes
 
 Five devices may use Tailscale's Mullvad exit nodes: both admin workstations, the admin phone,
-an end-user phone and a streaming box.
+a household phone and a streaming box.
 
 ```json
 "nodeAttrs": [
     {"target": ["<tailscale-ip-admin-notebook>"],   "attr": ["mullvad"]},
     {"target": ["<tailscale-ip-admin-desktop>"],    "attr": ["mullvad"]},
     {"target": ["<tailscale-ip-admin-phone>"],   "attr": ["mullvad"]},
-    {"target": ["<tailscale-ip-client-phone>"],     "attr": ["mullvad"]},
+    {"target": ["<tailscale-ip-household-phone>"],  "attr": ["mullvad"]},
     {"target": ["<tailscale-ip-streaming-box>"],    "attr": ["mullvad"]}
 ]
 ```
@@ -402,28 +430,20 @@ Rows are sources, columns destinations. Host names in a cell mean that only that
 | **tier2 and storage** | - | - | - | - | - | - | - | - |
 | **admin** | 22, 8006 | 22, 445 | 443 on all three | 22, 8096, 13378 | 443 | - | 443, 9093, 9443 | 22 |
 | **admin-mobile** | 8006 | - | nextcloud, paperless: 443 | 8096, 13378 | 443 | - | - | - |
-| **client** | - | - | nextcloud, paperless: 443; calibreweb from the notebook | 8096, 13378 | - | - | - | - |
+| **household** | - | - | nextcloud, paperless: 443; calibreweb from the notebook | 8096, 13378 | - | - | - | - |
 | **reader** | - | - | calibreweb: 443 | 13378 | - | - | - | - |
 | **untrusted** | - | - | - | 8096 | - | - | - | - |
-| **external user (shared)** | - | - | nextcloud: 443 | 8096, 13378 | - | - | - | - |
+| **household account 1 (shared)** | - | - | nextcloud: 443 | 8096, 13378 | - | - | - | - |
+| **household account 2 (shared)** | - | - | nextcloud, calibreweb: 443 | 8096, 13378 | - | - | - | - |
 | **media-player** | - | - | - | 8096 | - | - | - | - |
 | **isolated** | - | - | - | - | - | - | - | - |
 
 Two columns are left out because every cell in them is empty for the servers: no rule targets
-`tag:admin` except `ai-stack -> bazzite:8080`, and no rule targets any other device tag at all.
+`tag:admin` except `ai-stack -> bazzite:8080` and Sunshine on the admin desktop from `tag:admin`,
+and no rule targets any other device tag at all.
 
-## Administrative Access Model
-
-Administrative access is separated from service-to-service communication.
-
-- People's devices are tagged by role and reach services by host and port
-- The control node is a separate identity from the admin devices
-- Service-to-service communication is controlled via tags, and via host aliases where a tag holds
-  several services
-- Break-glass access is documented and kept minimal
-
-Note: the admin workstations have no document in `docs/nodes/`. They are documented
-through their tag and through the hardening notes in the [remediation plan](remediation-plan.md).
+Admin workstations have no node document; their hardening notes are in the
+[remediation plan](remediation-plan.md).
 
 ## Service Onboarding Checklist (Network)
 
@@ -439,14 +459,8 @@ For every new service that must be reachable remotely or must reach other servic
 
 ## Binding Rules (Zero Trust)
 
-Default rules:
-
-- Services must not bind to LAN interfaces unless explicitly justified
-- Prefer:
-  - bind to Tailscale IP (service listens directly on tailnet), or
-  - bind to loopback and expose via Tailscale Serve (service never listens on LAN)
-
-Both approaches are valid; choose per service based on operational needs.
+A service binds its Tailscale address, or loopback behind `tailscale serve`, and a LAN bind needs a
+stated reason ([decision](../decisions/loopback-tailscale-serve.md)).
 
 The ACL cannot see the LAN. Services that listen on every address - Nextcloud's Apache, Samba on
 vm102 and sshd on the hypervisor - would stay reachable from the home network and, over IPv6, from
@@ -465,7 +479,7 @@ The tailnet policy file is HuJSON and accepts a `tests` block. Each entry names 
 identity and lists destinations that must be reachable and destinations that must not be;
 when an assertion fails, Tailscale rejects the edited policy on save and does not apply it.
 
-The block below has one entry per source role, per tier1 host and for the external user.
+The block below has one entry per source role, per tier1 host and per household account.
 
 Deny assertions carry the weight here. An allow that breaks announces itself the next time somebody
 uses the service; a deny that breaks is silent. Where a rule's source is a host alias, the test names
@@ -475,8 +489,8 @@ three tier1 nodes it describes.
 ```json
 "tests": [
     {"src": "tag:admin",
-     "accept": ["tag:tier0:22", "tag:tier0:8006", "tag:storage:445", "tag:control:22", "tag:monitoring:9443", "nextcloud:443"],
-     "deny":   ["tag:database:5432", "tag:tier1:22", "tag:tier0:3128", "tag:admin:22", "gpu-vm:11434", "gpu-vm:8080", "bazzite:8080"]},
+     "accept": ["tag:tier0:22", "tag:tier0:8006", "tag:storage:445", "tag:control:22", "tag:monitoring:9443", "nextcloud:443", "bazzite:47984", "bazzite:47989", "bazzite:48010"],
+     "deny":   ["tag:database:5432", "tag:tier1:22", "tag:tier0:3128", "tag:admin:22", "gpu-vm:11434", "gpu-vm:8080", "bazzite:8080", "bazzite:47990", "bazzite:22"]},
     {"src": "tag:control",
      "accept": ["tag:tier0:22", "tag:tier1:22", "tag:database:22", "tag:control:22", "tag:monitoring:9443"],
      "deny":   ["tag:admin:22", "tag:storage:445", "tag:tier0:8006", "tag:database:5432"]},
@@ -507,10 +521,10 @@ three tier1 nodes it describes.
     {"src": "tag:admin-mobile",
      "accept": ["tag:tier0:8006", "openwebui:443", "gpu-vm:8096", "paperless:443"],
      "deny":   ["tag:tier0:22", "tag:control:22", "tag:monitoring:443", "tag:storage:445"]},
-    {"src": "tag:client",
+    {"src": "tag:household",
      "accept": ["nextcloud:443", "paperless:443", "gpu-vm:8096", "gpu-vm:13378"],
      "deny":   ["openwebui:443", "tag:monitoring:443", "tag:tier0:8006", "tag:storage:445"]},
-    {"src": "client-notebook",
+    {"src": "household-notebook",
      "accept": ["calibreweb:443"]},
     {"src": "tag:reader",
      "accept": ["calibreweb:443", "gpu-vm:13378"],
@@ -523,9 +537,12 @@ three tier1 nodes it describes.
     {"src": "tag:media-player",
      "accept": ["gpu-vm:8096"],
      "deny":   ["gpu-vm:13378", "gpu-vm:22", "tag:storage:445", "nextcloud:443", "tag:monitoring:443"]},
-    {"src": "<external-user-email>",
+    {"src": "<household-account-1-email>",
      "accept": ["gpu-vm:8096", "gpu-vm:13378", "nextcloud:443"],
-     "deny":   ["paperless:443", "calibreweb:443", "tag:storage:445", "gpu-vm:22"]}
+     "deny":   ["paperless:443", "calibreweb:443", "tag:storage:445", "gpu-vm:22"]},
+    {"src": "<household-account-2-email>",
+     "accept": ["nextcloud:443", "calibreweb:443", "gpu-vm:8096", "gpu-vm:13378"],
+     "deny":   ["paperless:443", "openwebui:443", "tag:storage:445", "tag:tier0:8006", "gpu-vm:22"]}
 ]
 ```
 

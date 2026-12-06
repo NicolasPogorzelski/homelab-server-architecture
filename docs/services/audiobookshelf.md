@@ -30,8 +30,8 @@ Libraries are mounted read-only from vm102 through systemd automounts over SMB:
 
 | Source | Port 13378 |
 |---|---|
-| `tag:admin`, `tag:admin-mobile`, `tag:client`, `tag:reader` | allowed |
-| one external user through machine sharing | allowed |
+| `tag:admin`, `tag:admin-mobile`, `tag:household`, `tag:reader` | allowed |
+| two household accounts through machine sharing | allowed |
 | `tag:monitoring` | allowed (blackbox probe) |
 | `tag:untrusted`, `tag:media-player`, every other tag | denied |
 

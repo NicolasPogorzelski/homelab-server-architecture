@@ -21,15 +21,15 @@ services. A service box stands for one host, a tag box for every node carrying t
 ```mermaid
 flowchart LR
   accTitle: Tailscale ACL - access granted to people's devices
-  accDescr: Admin workstations, admin phone, end-user devices, e-book reader, a remote TV, a streaming box and an external user through machine sharing, each with the services and ports it may reach.
+  accDescr: Admin workstations, admin phone, household devices, e-book reader, a remote TV, a streaming box and two household accounts through machine sharing, each with the services and ports it may reach.
 
   ADMIN_S["tag:admin<br/>admin workstations"]
   MOBILE_S["tag:admin-mobile<br/>admin phone"]
-  CLIENT_S["tag:client<br/>phone and notebook"]
+  HOUSE_S["tag:household<br/>phone and notebook"]
   READER_S["tag:reader<br/>e-book reader"]
   UNTRUST_S["tag:untrusted<br/>remote TV"]
   PLAYER_S["tag:media-player<br/>streaming box"]
-  EXTERNAL_S["external user<br/>machine sharing"]
+  SHARED["two household accounts<br/>machine sharing"]
 
   INFRA["host 22, 8006<br/>vm102 22, 445<br/>vm100 22<br/>lxc250 22<br/>lxc200 443, 9093, 9443"]
   PVE["host 8006"]
@@ -39,21 +39,22 @@ flowchart LR
   OW["openwebui 443"]
   JF["vm100 8096<br/>Jellyfin"]
   ABS["vm100 13378<br/>Audiobookshelf"]
+  SUN["admin desktop<br/>Sunshine TCP, UDP"]
 
   ADMIN_S ==> INFRA
-  ADMIN_S --> NC & PL & CW & OW & JF & ABS
+  ADMIN_S --> NC & PL & CW & OW & JF & ABS & SUN
   MOBILE_S --> PVE & NC & PL & OW & JF & ABS
-  CLIENT_S --> NC & PL & JF & ABS
-  CLIENT_S -.->|"notebook only"| CW
+  HOUSE_S --> NC & PL & JF & ABS
+  HOUSE_S -->|"notebook only"| CW
   READER_S --> CW & ABS
   UNTRUST_S --> JF
   PLAYER_S --> JF
-  EXTERNAL_S --> NC & JF & ABS
+  SHARED --> NC & JF & ABS
+  SHARED -->|"one account"| CW
 ```
 
-The dotted arrow is a grant with a narrower source: the client notebook's address, not the tag.
-`tag:isolated` has no rule. No rule has a person's device as destination, except the inference
-backend on the admin desktop in 1b.
+Labelled arrows have a narrower source: the household notebook's address, or one of the accounts.
+`tag:isolated` has no rule. Sunshine here and the inference backend in 1b are the only device targets.
 
 ### 1b - Service to service, and monitoring
 

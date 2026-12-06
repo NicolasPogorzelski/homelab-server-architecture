@@ -80,19 +80,22 @@ Court of Justice drew the edge in C-101/01 (Lindqvist), where data made accessib
 indefinite number of people left the exemption, and in C-212/13 (Rynes), where a camera covering a
 public space did.
 
-One external user reaches Jellyfin, Audiobookshelf and Nextcloud Talk through machine sharing
-([Rule 13](tailscale-acl.md#rule-13---external-user-through-machine-sharing)). The data of that
-user processed here:
+Jellyfin, Audiobookshelf, Nextcloud and, for one of them, Calibre-Web are reached by two household
+accounts outside this tailnet, through machine sharing
+([Rule 13](tailscale-acl.md#rule-13---household-accounts-through-machine-sharing)). The data of those
+accounts processed here:
 
-| Service | Data about the external user | Retention |
+| Service | Data about the household accounts | Retention |
 |---|---|---|
 | Jellyfin | Account, playback history, activity log entries with device and address | Activity log 30 days; playback history until deleted |
 | Audiobookshelf | Account, listening sessions and progress | Until deleted |
-| Nextcloud Talk | Account, messages and call metadata with the owner | Until deleted |
+| Calibre-Web | Account and download history | Until deleted |
+| Nextcloud | Account, files, Talk messages and call metadata with the owner | Until deleted |
 
-The access is granted to one person known personally, by name, with no payment and no
-organisational purpose, and the content is not reachable by anyone outside the two tailnets. That
-stays within a purely personal activity, so the exemption holds for the three services. It ends
+The access is granted to two people of the household, known personally and by name, with no
+payment and no organisational purpose, and the content is not reachable by anyone outside the
+tailnets involved. That stays within a purely personal activity, so the exemption holds for these
+services. It ends
 when access goes to a group that is not closed and known, when the platform serves an
 organisation, or when a service is published beyond the tailnet; each of those requires the
 assessment to be redone before the change.
