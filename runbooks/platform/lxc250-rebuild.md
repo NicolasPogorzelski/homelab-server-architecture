@@ -13,6 +13,7 @@ lxc250 is in no service's data path; running services are unaffected while it is
 ## Preconditions
 
 - Root shell on the Proxmox host; access to the Tailscale admin console.
+- For a rebuild from template: a workstation with `gh` logged in as the owner of `dotfiles`.
 - Thin-pool headroom for a second container if the old one is kept: `lvs pve/data`.
 - For a rebuild from template: the escrow at hand
   ([escrow-restore-drill.md](escrow-restore-drill.md)); confirm all three artefacts before creating
@@ -110,13 +111,27 @@ lxc250 is in no service's data path; running services are unaffected while it is
    Check: `ss -ltn` shows port 22 on `<tailscale-ip-lxc250>` only. Then run every playbook in the
    `[playbooks]` section of `ansible/drift-sweep.conf` with `--limit lxc250`; the node's roles are
    listed in [lxc250.md](../../docs/nodes/lxc250.md#configuration-management).
-11. Dotfiles.
+11. Dotfiles, a private repository. As `devops`, create a deploy key and pin GitHub's host key:
     ```bash
-    git clone https://github.com/NicolasPogorzelski/dotfiles.git ~/git/dotfiles
+    ssh-keygen -t ed25519 -N "" -C lxc250-dotfiles -f ~/.ssh/id_ed25519_dotfiles
+    curl -fsSL https://api.github.com/meta | grep -o 'ssh-ed25519 [A-Za-z0-9+/=]*' \
+      | sed 's/^/github.com /' >> ~/.ssh/known_hosts
+    cat ~/.ssh/id_ed25519_dotfiles.pub
+    ```
+    On the workstation, save the printed line as `lxc250-dotfiles.pub`, register it read-only (no
+    `--allow-write`) and delete the lost node's key; `gh repo deploy-key list` shows its ID.
+    ```bash
+    gh repo deploy-key add lxc250-dotfiles.pub -R NicolasPogorzelski/dotfiles --title lxc250
+    gh repo deploy-key delete <old-key-id> -R NicolasPogorzelski/dotfiles
+    ```
+    Back on the node as `devops`:
+    ```bash
+    git clone -c core.sshCommand="ssh -i ~/.ssh/id_ed25519_dotfiles -o IdentitiesOnly=yes" \
+      git@github.com:NicolasPogorzelski/dotfiles.git ~/git/dotfiles
     cd ~/git/dotfiles && ./validate.sh && ./bootstrap.sh && ./install.sh --dry-run && ./install.sh
     ```
     Then lock the temporary password: `sudo passwd -l devops`.
-    Check: `install.sh` exits 0; `sudo passwd -S devops` shows `L`.
+    Check: `git -C ~/git/dotfiles fetch` exits 0; `install.sh` exits 0; `sudo passwd -S devops` shows `L`.
 
 With the escrowed key the fleet's `ansible` accounts already trust the node. A new key must be
 distributed with `ansible/playbooks/bootstrap-ansible-user.yml`, which connects as root.
@@ -142,7 +157,9 @@ tailscale status --self --peers=false
 |---|---|---|
 | SSH refused after reboot | `tailscaled` not up yet; sshd binds the Tailscale address behind `tailscale_boot_gate` | `pct exec <ctid> -- tailscale status`; wait or restart `tailscaled` |
 | Tailscale auth loop | Stale node state | `tailscale up --force-reauth`; re-authorize in the console |
-| `git fetch` asks for credentials | Remote is an SSH URL | `git remote -v` must show `https://github.com/...` |
+| `git fetch` fails in `homelab-server-architecture` | Remote is an SSH URL | `git remote -v` must show `https://github.com/...` |
+| `git fetch` asks for credentials in `dotfiles` | Remote is an HTTPS URL, as in an archive from before 2026-12-26 | Create and register a deploy key and pin the host key (step 11), then `git remote set-url origin git@github.com:NicolasPogorzelski/dotfiles.git` and `git config core.sshCommand "ssh -i ~/.ssh/id_ed25519_dotfiles -o IdentitiesOnly=yes"` |
+| `Permission denied (publickey)` from `github.com` | Deploy key missing on GitHub; keys added by `gh` are removed when its token is revoked | Register the public key again (step 11) |
 | `Permission denied (publickey)` from every node | Key is not the escrowed one | Restore the escrowed key (step 6) |
 | `preflight` refuses the run | Checkout not clean `main` equal to `origin/main` | `git status`; `git pull --ff-only` |
 
@@ -156,7 +173,8 @@ possible.
 
 ## Background
 
-lxc250 holds no GitHub credential; its repositories are public and fetched over HTTPS. The node
-only pulls; changes reach `main` by pull request. Its `ansible` account is created by
+lxc250 fetches this public repository over HTTPS. Its only GitHub credential is a read-only deploy
+key for the private `dotfiles`, not escrowed because a rebuild creates a new one. The node only
+pulls; changes reach `main` by pull request. Its `ansible` account is created by
 `snippets/scripts/bootstrap-ansible-user-lxc250.sh` because `bootstrap-ansible-user.yml` excludes
 lxc250: it connects as root, which `ssh_hardening` refuses there.
